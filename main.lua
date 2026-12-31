@@ -130,8 +130,25 @@ local invalidate = ya.sync(function(state)
 	emit_refresh()
 end)
 
+local function file_exists(path)
+	local f = path and io.open(path, "r")
+	if f then
+		f:close()
+		return true
+	end
+	return false
+end
+
 local function invoke(python, job, action, print_only)
-	local command = Command(python):arg("-B"):arg(job.helper):arg(action)
+	local command = Command(python):arg("-B")
+	if file_exists(job.helper) then
+		command:arg(job.helper)
+	elseif file_exists("/usr/share/cirrove/yazi/cirrove.yazi/helper.py") then
+		command:arg("/usr/share/cirrove/yazi/cirrove.yazi/helper.py")
+	else
+		command:arg("-c"):arg(require("cirrove.helper_script"))
+	end
+	command:arg(action)
 	if job.socket then
 		command:arg("--socket"):arg(job.socket)
 	end
